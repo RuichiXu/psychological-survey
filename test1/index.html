@@ -1,0 +1,1910 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>心理调查问卷</title>
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: sans-serif;
+    font-size: 18px;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    min-height: 100vh;
+    background: #f7f8fa;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 10px;
+    transition: background 0.8s;
+}
+
+/* 恐怖黑屏遮罩 */
+.terror-mask {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: #000;
+    z-index: 9999;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.terror-text {
+    color: #d80000;
+    font-size: clamp(14px, 3vw, 18px);
+    letter-spacing: 6px;
+    white-space: nowrap;
+}
+
+/* 核心自适应盒子 */
+.box {
+    background: white;
+    width: 100%;
+    height: 100%;
+    max-width: 600px;
+    max-height: 90vh;
+    padding: 25px 20px;
+    border-radius: 12px;
+    box-shadow: 0 2px 15px rgba(0,0,0,0.05);
+    position: relative;
+    z-index: 10;
+    transition: opacity 0.3s, box-shadow 0.3s;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.title {
+    font-size: clamp(22px, 4vw, 24px);
+    margin-bottom: 15px;
+    text-align: center;
+    color: #333;
+    font-weight: bold;
+    flex-shrink: 0;
+}
+
+.progress {
+    text-align: center;
+    font-size: clamp(12px, 2.5vw, 13px);
+    color: #666;
+    margin-bottom: 15px;
+    flex-shrink: 0;
+}
+
+.question {
+    font-size: clamp(16px, 3vw, 18px);
+    line-height: 1.6;
+    color: #222;
+    min-height: 35px;
+    margin-bottom: 15px;
+    flex-shrink: 0;
+}
+
+.options {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    flex: 1;
+    overflow-y: auto;
+    padding-right: 5px;
+}
+
+.option {
+    padding: 14px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: clamp(16px, 2.8vw, 18px);
+    background: #fff;
+    transition: all 0.2s;
+    line-height: 1.4;
+    flex-shrink: 0;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    position: relative;
+    z-index: 2;
+}
+
+.option.selected {
+    background: #dbdbdb;
+    border-color: #aaa;
+}
+
+.option.locked {
+    background: #f2f2f2 !important;
+    color: #999 !important;
+    cursor: not-allowed !important;
+    border-color: #eee !important;
+}
+
+.btn-group {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 15px;
+    flex-shrink: 0;
+}
+
+.btn {
+    padding: 12px 20px;
+    border: none;
+    border-radius: 6px;
+    font-size: clamp(16px, 2.5vw, 18px);
+    cursor: pointer;
+    transition: 0.2s;
+    flex: 1;
+    max-width: 120px;
+    text-align: center;
+    position: relative;
+    z-index: 2;
+}
+
+.prev-btn {
+    background: #eee;
+    color: #333;
+    margin-right: 10px;
+}
+
+.next-btn {
+    background: #555;
+    color: #fff;
+}
+
+.btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+/* 第8题漂浮文字 */
+.float-text {
+    position: fixed;
+    color: #000;
+    font-weight: bold;
+    background: transparent;
+    padding: 4px 10px;
+    border-radius: 10px;
+    pointer-events: none;
+    z-index: 9999;
+    white-space: nowrap;
+    text-shadow: none;
+    font-size: clamp(14px, 2vw, 16px);
+}
+
+/* 第25题全覆盖层级 */
+.peep-text {
+    position: fixed;
+    color: #ff2b2b;
+    opacity: 0.18;
+    font-size: clamp(16px, 2.2vw, 18px);
+    pointer-events: none;
+    z-index: 99;
+    white-space: nowrap;
+    animation: slowFade 4s infinite alternate;
+}
+
+.q25-gray-mask {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(90,90,90,0.25);
+    pointer-events: none;
+    z-index: 98;
+}
+
+@keyframes slowFade {
+    0% { opacity: 0.12; }
+    100% { opacity: 0.22; }
+}
+
+/* 全屏打字 */
+.fullscreen-love {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: #000;
+    z-index: 99999;
+    padding: 20px;
+    font-size: clamp(18px, 3vw, 20px);
+    color: #ff0000;
+    font-weight: bold;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow: hidden;
+}
+
+/* 初始提示框 */
+.start-modal {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%,-50%);
+    width: min(90vw, 280px);
+    background: #fff;
+    border: 2px solid #bbb;
+    border-radius: 12px;
+    z-index: 999999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 15px;
+    gap: 8px;
+}
+
+.start-text {
+    font-size: clamp(14px, 2.8vw, 16px);
+    color: #333;
+    line-height: 1.8;
+    text-align: center;
+}
+
+.tiny-red-tip {
+    font-size: clamp(10px, 2vw, 9px);
+    color: #f22;
+    text-align: center;
+    line-height: 1.4;
+    margin: 4px 0;
+}
+
+.start-btn {
+    background: #999;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 10px 20px;
+    font-size: clamp(14px, 2.5vw, 16px);
+    cursor: pointer;
+    margin-top: 8px;
+}
+
+/* === Diary === */
+.diary-wrap {
+    display: none;
+    width: 100%;
+    height: 100%;
+    max-width: 600px;
+    max-height: 90vh;
+    padding: 25px 20px;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 2px 15px rgba(0,0,0,0.05);
+    position: relative;
+    z-index: 10;
+    overflow: hidden;
+    flex-direction: column;
+}
+
+.diary-date {
+    position: absolute;
+    top: 15px;
+    left: 20px;
+    font-size: clamp(12px, 2.5vw, 14px);
+    color: #666;
+}
+
+.diary-content {
+    margin-top: 25px;
+    line-height: 2;
+    font-size: clamp(14px, 2.7vw, 16px);
+    color: #222;
+    letter-spacing: 1px;
+    height: calc(100% - 80px);
+    overflow-y: auto;
+    padding-bottom: 10px;
+}
+
+.diary-page1, .diary-page2, .diary-page3 {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.diary-page4 {
+    display: none;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 20px 30px;
+    box-sizing: border-box;
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+
+.diary-page4 .diary-content {
+    width: 100%;
+    height: auto;
+    margin: 0;
+    font-size: clamp(14px, 3.5vw, 16px);
+    line-height: 2.2;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
+.page-next, .page-prev {
+    position: absolute;
+    font-size: clamp(18px, 4vw, 20px);
+    cursor: pointer;
+    color: #333;
+    z-index: 1;
+    bottom: 15px;
+}
+
+.page-prev { left: 20px; }
+.page-next { right: 20px; }
+
+.diary-page2, .diary-page3, .diary-page4 { display: none; }
+
+/* === 结局相关 === */
+.black-full-text {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vw; height: 100vh;
+    background: #000;
+    z-index: 99999999;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    color: #f00;
+    font-size: clamp(20px, 5vw, 24px);
+    font-weight: bold;
+    gap: 30px;
+}
+
+.red-confirm-btn {
+    background: #f00;
+    color: #fff;
+    border: none;
+    padding: 8px 22px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: clamp(11px, 2.5vw, 12px);
+}
+
+.end-modal {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    background: #fff;
+    padding: 35px 30px;
+    border-radius: 12px;
+    z-index: 99999999;
+    text-align: center;
+    width: min(90vw, 320px);
+    border: 2px solid #ccc;
+}
+
+.q16-modal, .submit-modal, .black-screen {
+    width: 100vw; height: 100vh;
+}
+
+.q16-modal {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    width: min(90vw, 200px);
+    height: auto;
+    background: #fff;
+    border: 3px solid #f00;
+    border-radius: 12px;
+    z-index: 999999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 15px;
+    gap: 20px;
+}
+
+.q16-text {
+    font-size: clamp(14px, 3vw, 16px);
+    color: #000;
+    font-weight: bold;
+}
+
+.q16-btn {
+    background: #f00;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 6px 18px;
+    font-size: clamp(12px, 2.5vw, 14px);
+    cursor: pointer;
+}
+
+.submit-modal {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vw; height: 100vh;
+    background: rgba(0,0,0,0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 999999;
+}
+
+.submit-modal-inner {
+    background: #fff;
+    padding: 35px 30px;
+    border-radius: 12px;
+    text-align: center;
+    width: min(90vw, 320px);
+    border: 2px solid #ccc;
+    box-sizing: border-box;
+}
+
+.submit-btn {
+    padding: 10px 20px;
+    border: none;
+    background: #333;
+    color: #fff;
+    border-radius: 6px;
+    cursor: pointer;
+    margin: 15px 0 8px;
+    font-size: clamp(14px, 2.5vw, 16px);
+    transition: all 0.2s;
+}
+
+.refuse-tip {
+    color: red;
+    font-size: clamp(10px, 2.5vw, 12px);
+}
+
+.black-screen {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vw; height: 100vh;
+    background: #000;
+    z-index: 9999999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    color: #f00;
+    font-size: clamp(16px, 4vw, 20px);
+    font-weight: bold;
+    text-align: center;
+    line-height: 1.8;
+}
+
+/* ========== NEW EFFECTS ========== */
+
+/* Q1 暗影脉冲 */
+@keyframes shadowPulse {
+    0%, 100% { box-shadow: 0 2px 15px rgba(0,0,0,0.05); }
+    50% { box-shadow: 0 2px 40px rgba(0,0,0,0.25), 0 0 20px rgba(0,0,0,0.1); }
+}
+.shadow-pulse { animation: shadowPulse 2s ease-in-out 3; }
+
+/* Q6 屏幕抖动 */
+@keyframes screenShake {
+    0%, 100% { transform: translate(0); }
+    10% { transform: translate(-4px, 2px); }
+    20% { transform: translate(3px, -3px); }
+    30% { transform: translate(-2px, 1px); }
+    40% { transform: translate(5px, 0); }
+    50% { transform: translate(-3px, -2px); }
+    60% { transform: translate(1px, 4px); }
+    70% { transform: translate(-5px, -1px); }
+    80% { transform: translate(2px, 3px); }
+    90% { transform: translate(-1px, -4px); }
+}
+.screen-shake { animation: screenShake 0.6s ease; }
+
+/* Q15 环境暗化 */
+.ambient-darken {
+    animation: ambientDarken 3s ease-in-out;
+}
+@keyframes ambientDarken {
+    0% { filter: brightness(1); }
+    40% { filter: brightness(0.5); }
+    100% { filter: brightness(1); }
+}
+
+/* Q18 视野暗角 */
+.vignette-overlay {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vw; height: 100vh;
+    pointer-events: none;
+    z-index: 999;
+    background: radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.7) 100%);
+    animation: vignetteIn 1.5s ease-out forwards;
+}
+@keyframes vignetteIn {
+    0% { opacity: 0; }
+    30% { opacity: 1; }
+    100% { opacity: 0; }
+}
+
+/* Q22 红色暗角 */
+.red-vignette {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vw; height: 100vh;
+    pointer-events: none;
+    z-index: 98;
+    background: radial-gradient(ellipse at center, transparent 40%, rgba(180,0,0,0.45) 100%);
+    animation: redVignettePulse 2s ease-in-out infinite;
+}
+@keyframes redVignettePulse {
+    0%, 100% { opacity: 0.5; }
+    50% { opacity: 0.8; }
+}
+
+/* Q24 现实扭曲 */
+@keyframes realityGlitch {
+    0% { filter: none; }
+    20% { filter: hue-rotate(90deg) blur(1px); }
+    40% { filter: hue-rotate(-60deg) blur(0); }
+    60% { filter: invert(0.3) blur(2px); }
+    80% { filter: saturate(3); }
+    100% { filter: none; }
+}
+.reality-glitch { animation: realityGlitch 0.8s ease; }
+
+/* Q27 幽闭缩放 */
+@keyframes claustroZoom {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+    100% { transform: scale(1); }
+}
+.claustro-zoom { animation: claustroZoom 1.2s ease-in-out; }
+
+/* Q29 氛围扰动 */
+.atmo-disturb {
+    animation: atmoDisturb 2s ease;
+}
+@keyframes atmoDisturb {
+    0% { background: #f7f8fa; }
+    25% { background: #e8e0e0; }
+    50% { background: #d5c8c8; }
+    75% { background: #e8e0e0; }
+    100% { background: #f7f8fa; }
+}
+
+/* 底部浮现提示 */
+.bottom-whisper {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: rgba(200,30,30,0.7);
+    font-size: 14px;
+    z-index: 9999;
+    pointer-events: none;
+    animation: whisperFade 4s ease-in-out forwards;
+    letter-spacing: 2px;
+}
+@keyframes whisperFade {
+    0% { opacity: 0; transform: translateX(-50%) translateY(10px); }
+    15% { opacity: 1; transform: translateX(-50%) translateY(0); }
+    85% { opacity: 1; }
+    100% { opacity: 0; transform: translateX(-50%) translateY(-5px); }
+}
+
+/* Q11 浮动小字 */
+.creepy-float-note {
+    position: fixed;
+    color: #c00;
+    font-size: 13px;
+    z-index: 9999;
+    pointer-events: none;
+    animation: floatNoteIn 3s ease-in-out forwards;
+    letter-spacing: 1px;
+}
+@keyframes floatNoteIn {
+    0% { opacity: 0; transform: translateY(0); }
+    30% { opacity: 0.8; }
+    70% { opacity: 0.8; }
+    100% { opacity: 0; transform: translateY(-30px); }
+}
+
+/* Q21 打字浮现 */
+.q21-typewriter {
+    position: fixed;
+    bottom: 50px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: #d00;
+    font-size: 15px;
+    z-index: 9999;
+    pointer-events: none;
+    letter-spacing: 1px;
+    animation: q21FadeOut 2s 2s forwards;
+    opacity: 1;
+}
+@keyframes q21FadeOut {
+    to { opacity: 0; }
+}
+
+/* 结局动画 - 心跳脉冲 */
+@keyframes heartbeatPulse {
+    0%, 100% { box-shadow: 0 0 30px rgba(255,0,0,0.3); }
+    14% { box-shadow: 0 0 60px rgba(255,0,0,0.7); }
+    28% { box-shadow: 0 0 30px rgba(255,0,0,0.3); }
+    42% { box-shadow: 0 0 80px rgba(255,0,0,0.9); }
+    56% { box-shadow: 0 0 30px rgba(255,0,0,0.3); }
+    70% { box-shadow: 0 0 50px rgba(255,0,0,0.6); }
+    85% { box-shadow: 0 0 30px rgba(255,0,0,0.3); }
+}
+.ending-heartbeat {
+    animation: heartbeatPulse 1.2s ease-in-out infinite;
+}
+
+/* 结局 - 眨眼效果 */
+@keyframes blinkEffect {
+    0%, 45%, 55%, 100% { opacity: 1; }
+    48%, 52% { opacity: 0; }
+}
+.ending-blink { animation: blinkEffect 3s ease-in-out infinite; }
+
+/* 结局 - 文字挤压 */
+@keyframes textSqueeze {
+    0% { transform: scale(1); letter-spacing: 2px; }
+    100% { transform: scale(0.85); letter-spacing: 0; }
+}
+.text-squeeze {
+    animation: textSqueeze 3s ease-in forwards;
+}
+
+/* 结局 - 灰色底色 */
+.ending-gray-bg {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vw; height: 100vh;
+    background: #3a3a3a;
+    z-index: 99999998;
+    transition: all 0.5s;
+}
+
+/* 中间插入画面 */
+.mid-break-overlay {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vw; height: 100vh;
+    background: #000;
+    z-index: 9999999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    color: #d00;
+    font-size: clamp(18px, 4vw, 22px);
+    font-weight: bold;
+    text-align: center;
+    gap: 20px;
+}
+
+/* Q14 暗红框 */
+.q14-red-border {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vw; height: 100vh;
+    pointer-events: none;
+    z-index: 97;
+    border: 3px solid rgba(200,0,0,0.3);
+    box-sizing: border-box;
+    animation: q14BorderPulse 2s ease-in-out infinite;
+}
+@keyframes q14BorderPulse {
+    0%, 100% { border-color: rgba(200,0,0,0.2); }
+    50% { border-color: rgba(200,0,0,0.5); }
+}
+
+/* 选项泛红闪烁 */
+@keyframes optionRedGlow {
+    0%, 100% { box-shadow: none; }
+    50% { box-shadow: 0 0 8px rgba(255,0,0,0.3); }
+}
+.option-red-glow { animation: optionRedGlow 1.5s ease-in-out infinite; }
+</style>
+</head>
+<body>
+
+<div class="box" id="mainBox">
+    <div class="title">心理健康调查问卷</div>
+    <div class="progress" id="progress">第 1 题 / 共 30 题</div>
+    <div class="question" id="question"></div>
+    <div class="options" id="options"></div>
+    <div class="btn-group">
+        <button class="btn prev-btn" id="prevBtn">上一题</button>
+        <button class="btn next-btn" id="nextBtn">下一题</button>
+    </div>
+</div>
+
+<div class="diary-wrap" id="diaryWrap">
+    <div class="diary-page1" id="diaryPage1">
+        <div class="diary-date">04.24 阴</div>
+        <div class="diary-content" id="diaryContent1">
+            （大片黑笔划掉无法辨认）<br>
+            今天又看<span style="color:red;font-size:14px;">dao</span>你了，在窗<span style="color:red;font-size:14px;">bian</span><br>
+            你以为拉上窗帘就<span style="color:red;font-size:14px;">kan</span>不到吗^^<br>
+            墙<span style="color:red;font-size:14px;">bi</span>的缝隙、衣柜角落、门后黑影<br>
+            （字迹潦草扭曲）我一<span style="color:red;font-size:14px;">zhi</span>在<span style="color:red;font-size:14px;">kan</span>你<br>
+            你被吓哭的样子，好可爱好想*哭你<br>
+            乱码：@%……&* 视线不会离开<br>
+            （浅红色晕染痕迹）<span style="color:red;">别躲，跑不掉的</span><br>
+            <span style="color:red;">好喜欢你</span>好喜欢你好喜欢你喜欢......<br>
+        </div>
+        <div class="page-next" id="toPage2">→</div>
+    </div>
+
+    <div class="diary-page2" id="diaryPage2">
+        <div class="diary-date">04.25 无天光</div>
+        <div class="diary-content" id="diaryContent2">
+            昨晚你深夜起<span style="color:red;font-size:14px;">ye</span>，我都记<span style="color:red;font-size:14px;">xia</span>了<br>
+            你回头的瞬间，我<span style="color:red;font-size:14px;">cang</span>在暗处<br>
+            （反复涂改：<span style="color:red;">喜欢你</span>｜盯<span style="color:red;font-size:14px;">ni</span>｜<span style="color:red;">占有</span>）<br>
+            空房间的脚步声不是幻<span style="color:red;font-size:14px;">jue</span><br>
+            是我在慢慢靠近你的每一寸空间<br>
+            <span style="color:red;">为什么不愿意说我爱你？</span><br>
+            （墨迹晕开、断句破碎）<br>
+            回答我，必<span style="color:red;font-size:14px;">xu</span>回答我……
+        </div>
+        <div class="page-prev" id="toPage1">←</div>
+        <div class="page-next" id="toPage3">→</div>
+    </div>
+
+    <div class="diary-page3" id="diaryPage3">
+        <div class="diary-date">04.26 永夜</div>
+        <div class="diary-content" id="diaryContent3">
+            我不允许你拥有除我之外的一切<br>
+            你的呼吸、身体、情绪都该属于我<br>
+            乖乖留在我身边<br>
+            永远、永远，只准看着我一个人<br>
+            <span style="color:red;font-size:22px;font-weight:bold;">我爱你^_^</span><br>
+            <span style="color:red;font-size:16px;">爱你</span>
+            <span style="color:red;font-size:18px;">爱你</span>
+            <span style="color:red;font-size:21px;">爱你</span>
+            <span style="color:red;font-size:24px;">爱......</span><br>
+        </div>
+        <div class="page-prev" id="toPage2Back">←</div>
+        <div class="page-next" id="toPage4">→</div>
+    </div>
+
+    <div class="diary-page4" id="diaryPage4">
+        <div class="diary-content">
+            <div style="color:#999;">又只有我自己了……</div>
+            <div style="color:#666;margin:15px 0;">你愿意成为我的爱人，永远陪着我吗？</div>
+            <button class="start-btn" id="agreeBtn">我愿意</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const questions = [
+    { q:"1. 独处待在房间时，你总觉得暗处有视线在盯着你吗？", opt:["A. 经常会","B. 偶尔察觉","C. 几乎不会","D. 完全没有"] },
+    { q:"2. 深夜关灯后，你会刻意回避看向镜子、玻璃反光物吗？", opt:["A.一定会避开","B.偶尔不敢看","C.无所谓","D.很喜欢直视"] },
+    { q:"3. 你目前和伴侣的相处关系状态如何？", opt:["A.相处和睦，关系很好","B.平淡疏离，不太要好","C.长期冷战，互不沟通","D.孤身一人，没有伴侣"] },
+    { q:"4. 安静的深夜里，你曾听见屋内出现细碎、不明的异响吗？", opt:["A.常常听到","B.偶尔听见","C.从没听过","D.以为是错觉"] },
+    { q:"5. 走在空旷、昏暗的走廊或小巷，会下意识加快脚步吗？", opt:["A.极度紧张快步走","B.会稍微加速","C.正常行走","D.毫无感觉"] },
+    { q:"6. 睡觉前，你会反复检查门窗、柜子是否完全关好锁死？", opt:["A.反复确认很多次","B.简单检查一遍","C.从不检查","D.懒得在意"] },
+    { q:"7. 发呆放空时，耳边会出现模糊、听不清的低语声吗？", opt:["A.时常出现","B.偶尔恍惚听到","C.从未有过","D.只当是幻听"] },
+    { q:"8. 无风吹动的情况下，你见过窗帘、衣物莫名轻轻晃动？", opt:["A.亲眼见过","B.隐约注意过","C.没有见过","D.没留意过"] },
+    { q:"9. 你害怕半夜突然响起的手机提示音、门铃声这类异响吗？", opt:["A.极度害怕","B.有点抵触心慌","C.毫无波澜","D.反而习惯"] },
+    { q:"10. 路过空无一人的封闭房间，会下意识往里张望打量吗？", opt:["A.不敢看却忍不住瞟","B.会简单看一眼","C.直接路过","D.刻意绕开"] },
+    { q:"11. 你是否长期隐瞒自己的作息，不想被他人完全摸清？", opt:["A.刻意隐藏所有作息","B.会隐瞒一部分","C.完全公开","D.无所谓别人知道"] },
+    { q:"12. 雾气朦胧的镜子前，你不敢长时间注视自己的倒影？", opt:["A.完全不敢","B.看久会心慌","C.正常对视","D.毫无顾忌"] },
+    { q:"13. 走夜路时，你总下意识不敢回头，害怕身后有东西？", opt:["A.全程不敢回头","B.偶尔会顾虑","C.随意回头","D.从不害怕"] },
+    { q:"14. 空无一人的家里，你曾听到过微弱脚步声或呼吸声吗？", opt:["A.清晰听到过","B.模糊感知过","C.从未听到","D.自我安慰是幻觉"] },
+    { q:"15. 极度安静的环境里，你会产生莫名的心慌与压抑感？", opt:["A.安静越久越恐惧","B.偶尔会不适","C.没有任何感觉","D.没有不适感还很享受"] },
+    { q:"16. 你会频繁怀疑，有人在悄悄翻看你的社交动态与日常？", opt:["A.一直心存戒备","B.偶尔会担心","C.从不怀疑","D.无所谓被看见"] },
+    { q:"17. 深夜独自待着时，你是否会隐隐希望身边有陌生存在陪着你？", opt:["A.十分渴望","B.偶尔会想","C.完全不需要","D.十分抗拒"] },
+    { q:"18. 你做过情节相似、场景固定、反复循环的重复噩梦？", opt:["A.经常做同类噩梦","B.有过几次","C.很少做梦","D.从不做噩梦"] },
+    { q:"19. 你曾遇到过时间错乱、钟表异常、记忆断层的奇怪时刻？", opt:["A.多次遇到","B.偶然发生","C.从未有过","D.记错而已"] },
+    { q:"20. 独自在家时，你会拒绝一切深夜陌生的敲门与求助吗？", opt:["A.绝对不会回应","B.谨慎试探","C.会正常回应","D.主动开门查看"] },
+    { q:"21. 你会刻意假装忙碌，刻意不回复别人的消息来独处吗？", opt:["A.经常这样","B.偶尔会","C.几乎不会","D.从来不会"] },
+    { q:"22. 空白墙面、阴暗角落，会让你产生莫名的压抑与恐惧？", opt:["A.看见就不舒服","B.偶尔在意","C.完全无感","D.习惯角落"] },
+    { q:"23. 短暂失联时，你会害怕有人刻意四处寻找你的踪迹？", opt:["A.十分恐惧","B.有点担心","C.完全不怕","D.期待被找到"] },
+    { q:"24. 醒来的一瞬间，你时常分不清现实与梦境的边界？", opt:["A.经常混淆","B.偶尔恍惚","C.从未混乱","D.意识清醒但感官混乱"] },
+    { q:"25. 你相信，有看不见的未知事物，一直徘徊在我们身边？", opt:["A.完全相信","B.半信半疑","C.绝不相信","D.刻意回避思考"] },
+    { q:"26. 你习惯手机不离手，绝不随意把设备单独放置角落？", opt:["A.时刻随身携带","B.尽量不放独处角落","C.随意摆放","D.经常乱丢"] },
+    { q:"27. 密闭黑暗的狭小空间，会让你产生强烈的窒息感吗？", opt:["A.极度压抑难受","B.稍有不适","C.可以适应","D.完全喜欢"] },
+    { q:"28. 你是否会反感他人过度打探你的生活细节与小习惯？", opt:["A.极度抵触警惕","B.有点反感","C.可以接受","D.乐意分享"] },
+    { q:"29. 明明没有任何异常，却总会莫名觉得当下氛围不对劲？", opt:["A.经常莫名违和","B.偶尔敏感多想","C.神经大条无感","D.从不胡思乱想"] },
+    { q:"30. 如果有陌生人默默记下了你所有喜好、习惯与小动作", opt:["A.极致恐惧抵触","B.细思极恐不安","C.有点暖心","D.十分期待"] }
+];
+
+// ===== 状态 =====
+let current = 0;
+let answers = Array(questions.length).fill(null);
+const total = questions.length;
+const prevBtn = document.getElementById('prevBtn');
+const nextBtn = document.getElementById('nextBtn');
+const optionsEl = document.getElementById('options');
+const boxEl = document.querySelector('.box');
+const mainBox = document.getElementById("mainBox");
+const diaryWrap = document.getElementById("diaryWrap");
+const diaryPage1 = document.getElementById("diaryPage1");
+const diaryPage2 = document.getElementById("diaryPage2");
+const diaryPage3 = document.getElementById("diaryPage3");
+const diaryPage4 = document.getElementById("diaryPage4");
+
+let fromQ4ToQ5 = false;
+let q5Timer = null;
+let q25Timer = null;
+let q25Elements = [];
+let grayMask = null;
+let wrongCount = 0;
+let lockSubmitBtn = false;
+let q25Locked = false;
+
+// ===== 评分系统 =====
+const fearQs       = new Set([0,1,3,4,5,6,7,8,9,11,12,13,14,17,21,23,26,28]); // 18题 max 54
+const lonelinessQs = new Set([2,10,16,20,25,27]);                               // 6题  max 18
+const vigilanceQs  = new Set([15,18,19,22,24,29]);                               // 6题  max 18
+const attachmentQs = new Set([2,16,24,29]);                                      // 4题  max 12
+
+let lastComputed = { fear:0, loneliness:0, vigilance:0, attachment:0 };
+
+function computeScores() {
+    let f=0, l=0, v=0, a=0;
+    answers.forEach((ans, i) => {
+        if (ans === null) return;
+        const s = 3 - ans; // A=3 B=2 C=1 D=0
+        if (fearQs.has(i))      f += s;
+        if (lonelinessQs.has(i)) l += s;
+        if (vigilanceQs.has(i))  v += s;
+        if (attachmentQs.has(i)) {
+            if (i === 29) a += ans;   // Q30: D=3
+            else          a += s;
+        }
+    });
+    lastComputed = { fear:f, loneliness:l, vigilance:v, attachment:a };
+    return lastComputed;
+}
+
+function answeredInRange(start, end) {
+    for (let i = start; i <= end; i++) {
+        if (answers[i] === null) return false;
+    }
+    return true;
+}
+
+// ===== 清理函数 =====
+function clearAllEffects() {
+    if (current !== 24) stopQ25Effect();
+    if (q5Timer) clearTimeout(q5Timer);
+    document.querySelectorAll(
+        '.float-text,.terror-mask,.fullscreen-love,.start-modal,.q16-modal,.submit-modal,.black-screen,.black-full-text,.end-modal,.vignette-overlay,.bottom-whisper,.creepy-float-note,.q21-typewriter,.q14-red-border,.red-vignette,.mid-break-overlay,.ending-gray-bg'
+    ).forEach(el => el.remove());
+    document.body.style.background = "#f7f8fa";
+    document.body.style.filter = "";
+    boxEl.style.opacity = "1";
+    boxEl.classList.remove('shadow-pulse','screen-shake','reality-glitch','claustro-zoom');
+    document.body.classList.remove('ambient-darken','atmo-disturb');
+    prevBtn.disabled = false;
+    nextBtn.disabled = false;
+}
+
+function resetDiary() {
+    diaryPage1.style.display = "block";
+    diaryPage2.style.display = "none";
+    diaryPage3.style.display = "none";
+    diaryPage4.style.display = "none";
+    diaryWrap.style.display = "none";
+}
+
+function stopQ25Effect() {
+    if (q25Timer) clearInterval(q25Timer);
+    q25Elements.forEach(el => { if (el && el.parentNode) el.remove(); });
+    q25Elements = [];
+    if (grayMask && grayMask.parentNode) grayMask.remove();
+    grayMask = null;
+    q25Locked = false;
+    document.querySelectorAll('.option').forEach(opt => {
+        opt.classList.remove('locked');
+        opt.style.pointerEvents = 'auto';
+    });
+}
+
+// ===== Web Audio 敲门声 =====
+function playKnock() {
+    try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = ctx.currentTime;
+        for (let i = 0; i < 3; i++) {
+            const t = now + i * 0.35;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(60 + i * 20, t);
+            osc.frequency.exponentialRampToValueAtTime(30, t + 0.25);
+            gain.gain.setValueAtTime(0.25, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+            osc.start(t); osc.stop(t + 0.25);
+        }
+    } catch(e) {}
+}
+
+// ===== 原有效果函数 =====
+function startQ25Effect() {
+    if (q25Locked) return;
+    stopQ25Effect();
+    q25Locked = true;
+    document.querySelectorAll('.option').forEach(opt => {
+        opt.classList.add('locked');
+        opt.style.pointerEvents = 'none';
+    });
+
+    grayMask = document.createElement('div');
+    grayMask.className = "q25-gray-mask";
+    document.body.appendChild(grayMask);
+
+    const sc = computeScores();
+    // 恐惧高 → 密度翻倍
+    const countPerTick = sc.fear >= 25 ? 30 : 15;
+    const duration = sc.fear >= 25 ? 8000 : sc.fear >= 15 ? 6000 : 5000;
+
+    const peepArr = [
+        "我一直在看着你","不要躲开哦^^","我看见你了","你跑不掉的",
+        "我在你身边","我来找你了^^","你早就被盯上了","悄悄看着你",
+        "爱你爱你爱你","别离开视线","你逃不掉的","一直陪着你"
+    ];
+    q25Timer = setInterval(() => {
+        for (let i = 0; i < countPerTick; i++) {
+            const p = document.createElement('div');
+            p.className = "peep-text";
+            p.innerText = peepArr[Math.floor(Math.random() * peepArr.length)];
+            p.style.left = Math.random() * 100 + "vw";
+            p.style.top = Math.random() * 100 + "vh";
+            document.body.appendChild(p);
+            q25Elements.push(p);
+        }
+    }, 100);
+
+    setTimeout(() => { stopQ25Effect(); }, duration);
+}
+
+function openStartModal() {
+    clearAllEffects();
+    mainBox.style.display = "none";
+    const tipTexts = [
+        "<b style='font-size:16px;'>欢迎参与本次心理调查问卷</b>",
+        "<b style='font-size:16px;'>请根据自身真实感受选择答案</b>",
+        "<b style='font-size:16px;'>题目含特殊互动效果^_^</b>",
+        "<b style='font-size:16px;'>准备就绪，开始答题</b>"
+    ];
+    let idx = 0;
+    const modal = document.createElement("div");
+    modal.className = "start-modal";
+    const textDom = document.createElement("div");
+    textDom.className = "start-text";
+    textDom.innerHTML = tipTexts[idx];
+    const redTip = document.createElement("div");
+    redTip.className = "tiny-red-tip";
+    redTip.innerText = "注：本问卷包含微恐/窥视/强制，如有不适请立即停止作答";
+    const btnDom = document.createElement("button");
+    btnDom.className = "start-btn";
+    btnDom.innerText = "继续";
+    btnDom.onclick = function() {
+        idx++;
+        if (idx < tipTexts.length) {
+            textDom.innerHTML = tipTexts[idx];
+            if (idx === tipTexts.length - 1) btnDom.innerText = "进入";
+        } else {
+            modal.remove();
+            mainBox.style.display = "flex";
+            renderQuestion();
+        }
+    };
+    modal.appendChild(textDom);
+    modal.appendChild(redTip);
+    modal.appendChild(btnDom);
+    document.body.appendChild(modal);
+}
+
+function startQ5Effect() {
+    if (q5Timer) clearTimeout(q5Timer);
+    q5Timer = setTimeout(() => {
+        if (current !== 4) return;
+        const opts = document.querySelectorAll('.option');
+        const originalTexts = Array.from(opts).map(o => o.innerText);
+        opts.forEach(o => o.style.pointerEvents = "none");
+        prevBtn.disabled = true;
+        nextBtn.disabled = true;
+        setTimeout(() => opts[0].innerText = "亲爱的等我好吗", 0);
+        setTimeout(() => opts[1].innerText = "亲爱的等我好吗", 300);
+        setTimeout(() => opts[2].innerText = "亲爱的等我好吗", 600);
+        setTimeout(() => opts[3].innerText = "亲爱的等我好吗", 900);
+        setTimeout(() => {
+            if (current !== 4) return;
+            opts.forEach((o,i) => o.innerText = originalTexts[i]);
+            opts.forEach(o => o.style.pointerEvents = "auto");
+            prevBtn.disabled = current === 0;
+            nextBtn.disabled = false;
+        }, 3000);
+    }, 1500);
+}
+
+const glitchChars = ["@#￥%","……&*","!@#$","%^&*","#￥%……","&*^^","@*&%","#￥……&"];
+
+function startQ8Effect(selectedIndex) {
+    document.documentElement.style.setProperty('background','#d80000','important');
+    document.body.style.setProperty('background','#d80000','important');
+    boxEl.style.opacity = "0";
+    prevBtn.disabled = true;
+    nextBtn.disabled = true;
+    document.querySelectorAll('.option').forEach(o => o.style.pointerEvents = "none");
+
+    // 基于 Q3 调整文字
+    let textList;
+    if (answers[2] !== null && answers[2] <= 1) {
+        textList = ["亲爱的你注意到我了^^","我好开心","你也有感觉对吗"];
+    } else if (answers[2] !== null) {
+        textList = ["亲爱的你是故意的吗^^","我好难过","别装作看不见"];
+    } else {
+        textList = selectedIndex < 2 ? ["亲爱的你注意到我了^^","我好开心"] : ["亲爱的你是故意的吗^^","我好难过"];
+    }
+
+    const created = [];
+    let timer = setInterval(() => {
+        for (let i = 0; i < 10; i++) {
+            const el = document.createElement('div');
+            el.className = "float-text";
+            el.innerText = Math.random() > 0.5
+                ? textList[Math.floor(Math.random() * textList.length)]
+                : glitchChars[Math.floor(Math.random() * glitchChars.length)];
+            const offsetX = (Math.random() - 0.5) * 100;
+            const offsetY = (Math.random() - 0.5) * 100;
+            el.style.left = (50 + offsetX) + "vw";
+            el.style.top  = (50 + offsetY) + "vh";
+            el.style.fontSize = 12 + Math.random() * 16 + "px";
+            document.body.appendChild(el);
+            created.push(el);
+        }
+    }, 200);
+
+    setTimeout(() => {
+        clearInterval(timer);
+        created.forEach(e => e.remove());
+        document.documentElement.style.setProperty('background','#f7f8fa','important');
+        document.body.style.setProperty('background','#f7f8fa','important');
+        boxEl.style.opacity = "1";
+        prevBtn.disabled = current === 0;
+        nextBtn.disabled = false;
+        document.querySelectorAll('.option').forEach(o => o.style.pointerEvents = "auto");
+        current++;
+        renderQuestion();
+    }, 5000);
+}
+
+function triggerTerror(text, nextQ) {
+    const mask = document.createElement('div');
+    mask.className = 'terror-mask';
+    const t = document.createElement('div');
+    t.className = 'terror-text';
+    mask.appendChild(t);
+    document.body.appendChild(mask);
+    let idx = 0;
+    function ty() {
+        if (idx < text.length) {
+            t.innerText += text[idx];
+            idx++;
+            setTimeout(ty, 80);
+        } else {
+            setTimeout(() => {
+                let gt = setInterval(() => {
+                    t.innerText = t.innerText.split('').sort(() => Math.random()-0.5).join('');
+                }, 60);
+                setTimeout(() => {
+                    clearInterval(gt);
+                    mask.remove();
+                    current = nextQ;
+                    renderQuestion();
+                }, 600);
+            }, 1000);
+        }
+    }
+    ty();
+}
+
+function startLoveTyping() {
+    boxEl.style.opacity = "0";
+    prevBtn.disabled = true;
+    nextBtn.disabled = true;
+    const el = document.createElement("div");
+    el.className = "fullscreen-love";
+    document.body.appendChild(el);
+    const str = "我爱你";
+    let i = 0;
+    let max = 600;
+    let timer = setInterval(() => {
+        el.innerText += str[i%3];
+        i++;
+        if (el.innerText.length >= max) {
+            clearInterval(timer);
+            setTimeout(() => {
+                el.remove();
+                boxEl.style.opacity = "1";
+                prevBtn.disabled = current === 0;
+                nextBtn.disabled = false;
+                current++;
+                renderQuestion();
+            }, 200);
+        }
+    }, 10);
+}
+
+function openQ16Modal() {
+    const texts = ["^^","亲爱的","我看见你了","......"];
+    let index = 0;
+    const modal = document.createElement("div");
+    modal.className = "q16-modal";
+    const textEl = document.createElement("div");
+    textEl.className = "q16-text";
+    textEl.innerText = texts[index];
+    const btn = document.createElement("button");
+    btn.className = "q16-btn";
+    btn.innerText = "继续";
+    btn.onclick = () => {
+        index++;
+        if (index < texts.length) {
+            textEl.innerText = texts[index];
+            if (index === texts.length-1) btn.innerText = "关闭";
+        } else {
+            modal.remove();
+        }
+    };
+    modal.append(textEl, btn);
+    document.body.appendChild(modal);
+}
+
+function blackPunish() {
+    const screen = document.createElement("div");
+    screen.className = "black-screen";
+    screen.innerText = "不要试图违背我^";
+    document.body.appendChild(screen);
+    setTimeout(() => {
+        screen.innerText = "再给你一次机会";
+        screen.style.color = "#ffffff";
+        screen.style.textShadow = "0 0 2px #fff, 0 0 5px #fff, 0 0 8px #ddd";
+    }, 2000);
+    setTimeout(() => {
+        screen.remove();
+        showInputModal();
+    }, 3500);
+}
+
+function showInputModal() {
+    clearAllEffects();
+    const modal = document.createElement("div");
+    modal.className = "submit-modal";
+    const inner = document.createElement("div");
+    inner.className = "submit-modal-inner";
+    inner.innerHTML = `
+        <div style="margin-bottom:10px;font-size:16px;text-align:center;">请输入指定文字解锁查看</div>
+        <div style="display:flex;flex-direction:column;gap:16px;align-items:center;width:100%;">
+            <input type="text" id="loveInput" placeholder="请输入：我爱你"
+                style="font-size:16px;padding:10px 14px;border:1px solid #ccc;border-radius:8px;width:100%;max-width:280px;box-sizing:border-box;">
+            <button class="submit-btn" id="unlockBtn">继续</button>
+        </div>`;
+    modal.appendChild(inner);
+    document.body.appendChild(modal);
+
+    const input = document.getElementById("loveInput");
+    const unlockBtn = document.getElementById("unlockBtn");
+    unlockBtn.disabled = false;
+    unlockBtn.classList.remove("locked");
+    unlockBtn.style.background = "";
+    unlockBtn.style.color = "";
+
+    input.addEventListener('input', function() {
+        if (input.value.trim() === "我爱你") {
+            unlockBtn.disabled = false;
+            unlockBtn.classList.remove("locked");
+            unlockBtn.style.background = "";
+            unlockBtn.style.color = "";
+        }
+    });
+
+    unlockBtn.onclick = function() {
+        const val = input.value.trim();
+        if (val === "我爱你") {
+            modal.remove();
+            mainBox.style.display = "none";
+            resetDiary();
+            // 动态日记内容
+            updateDiaryContent();
+            diaryWrap.style.display = "flex";
+        } else {
+            wrongCount++;
+            if (wrongCount === 1) {
+                modal.remove();
+                blackPunish();
+            } else {
+                unlockBtn.disabled = true;
+                unlockBtn.classList.add("locked");
+                unlockBtn.style.background = "#ccc";
+                unlockBtn.style.color = "#999";
+            }
+        }
+    };
+}
+
+// ===== 动态日记 =====
+function updateDiaryContent() {
+    const sc = computeScores();
+    const dc1 = document.getElementById("diaryContent1");
+    const dc2 = document.getElementById("diaryContent2");
+    const dc3 = document.getElementById("diaryContent3");
+
+    // 基础内容保留，根据评分追加
+    let extra1 = "", extra2 = "", extra3 = "";
+
+    // Q3=孤身
+    if (answers[2] === 3) {
+        extra1 += '<br><span style="color:red;">没有人陪你对吧？只有我</span><br>';
+    }
+    // Q4=常听到异响
+    if (answers[3] === 0) {
+        extra1 += '<br>那些声音不是幻<span style="color:red;font-size:14px;">jue</span>哦<br>';
+    }
+    // Q6=反复检查门窗
+    if (answers[5] === 0) {
+        extra2 += '<br>你检查锁的样子，我一<span style="color:red;font-size:14px;">zhi</span>在看<br>';
+    }
+    // Q11=隐藏作息
+    if (answers[10] === 0 || answers[10] === 1) {
+        extra2 += '<br><span style="color:red;">你的作息我一清二楚</span><br>';
+    }
+    // Q17=渴望陪伴
+    if (answers[16] === 0) {
+        extra3 += '<br><span style="color:red;">你也在等我，对吗？</span><br>';
+    }
+    // 恐惧高
+    if (sc.fear >= 30) {
+        extra2 += '<br>你害怕的样子真可爱<br>';
+    }
+    // 孤独高
+    if (sc.loneliness >= 12) {
+        extra3 += '<br><span style="color:red;">只有我会一直在你身边</span><br>';
+    }
+
+    if (extra1) dc1.innerHTML += extra1;
+    if (extra2) dc2.innerHTML += extra2;
+    if (extra3) dc3.innerHTML += extra3;
+}
+
+// ===== 中间插入画面 =====
+function midBreakCheck() {
+    const sc = computeScores();
+    // Q10 之后，恐惧>=20 → 插入画面
+    if (current === 9 && answeredInRange(0,9) && sc.fear >= 20 && !sessionStorage.getItem('mid10fired')) {
+        sessionStorage.setItem('mid10fired','1');
+        showMidBreak("你的视线……<br>在向这边靠近", 1800);
+        return true;
+    }
+    // Q15 之后，恐惧>=28 → 插入画面
+    if (current === 14 && answeredInRange(0,14) && sc.fear >= 28 && !sessionStorage.getItem('mid15fired')) {
+        sessionStorage.setItem('mid15fired','1');
+        showMidBreak("我能感觉到你<br>越来越近了", 2200);
+        return true;
+    }
+    // Q21 之后，孤独>=10 → 插入画面
+    if (current === 20 && answeredInRange(0,20) && sc.loneliness >= 10 && !sessionStorage.getItem('mid21fired')) {
+        sessionStorage.setItem('mid21fired','1');
+        showMidBreak("你也在等一个人<br>不是吗？", 2000);
+        return true;
+    }
+    return false;
+}
+
+function showMidBreak(html, duration) {
+    clearAllEffects();
+    mainBox.style.display = "none";
+    const overlay = document.createElement("div");
+    overlay.className = "mid-break-overlay";
+    overlay.innerHTML = `<div>${html}</div>`;
+    document.body.appendChild(overlay);
+    setTimeout(() => {
+        overlay.remove();
+        mainBox.style.display = "flex";
+        renderQuestion();
+    }, duration);
+}
+
+// ===== 新增效果函数 =====
+
+// Q1 暗影脉冲
+function triggerQ1Effect(ansIdx) {
+    if (ansIdx <= 1) { // A or B
+        boxEl.classList.add('shadow-pulse');
+        setTimeout(() => boxEl.classList.remove('shadow-pulse'), 6000);
+    }
+}
+
+// Q6 屏幕抖动
+function triggerQ6Effect(ansIdx) {
+    if (ansIdx === 0) { // A
+        document.body.classList.add('screen-shake');
+        setTimeout(() => document.body.classList.remove('screen-shake'), 600);
+    }
+}
+
+// Q9 Web Audio 敲门 + 选项泛红
+function triggerQ9Effect(ansIdx) {
+    if (ansIdx <= 1) { // A or B
+        playKnock();
+        const opts = document.querySelectorAll('.option');
+        opts.forEach(o => o.classList.add('option-red-glow'));
+        setTimeout(() => opts.forEach(o => o.classList.remove('option-red-glow')), 3000);
+    }
+}
+
+// Q11 浮动小字
+function triggerQ11Effect(ansIdx) {
+    if (ansIdx === 0) { // A
+        const note = document.createElement('div');
+        note.className = 'creepy-float-note';
+        note.innerText = '我会找到你的^^';
+        note.style.left = (30 + Math.random() * 40) + 'vw';
+        note.style.top  = (40 + Math.random() * 20) + 'vh';
+        document.body.appendChild(note);
+        setTimeout(() => note.remove(), 3500);
+    }
+}
+
+// Q14 底部耳语
+function triggerQ14Effect(ansIdx) {
+    if (ansIdx <= 1) { // A or B
+        const w = document.createElement('div');
+        w.className = 'bottom-whisper';
+        w.innerText = '我也听到了';
+        document.body.appendChild(w);
+        setTimeout(() => w.remove(), 4500);
+    }
+}
+
+// Q15 环境暗化
+function triggerQ15Effect(ansIdx) {
+    if (ansIdx === 0) { // A
+        document.body.classList.add('ambient-darken');
+        setTimeout(() => document.body.classList.remove('ambient-darken'), 3500);
+    }
+}
+
+// Q18 视野暗角
+function triggerQ18Effect(ansIdx) {
+    if (ansIdx === 0) { // A
+        const v = document.createElement('div');
+        v.className = 'vignette-overlay';
+        document.body.appendChild(v);
+        setTimeout(() => v.remove(), 3500);
+    }
+}
+
+// Q21 打字浮现
+function triggerQ21Effect(ansIdx) {
+    if (ansIdx === 0) { // A
+        const el = document.createElement('div');
+        el.className = 'q21-typewriter';
+        document.body.appendChild(el);
+        const txt = '我会等你的';
+        let i = 0;
+        function type() {
+            if (i < txt.length) { el.innerText += txt[i]; i++; setTimeout(type, 120); }
+        }
+        type();
+        setTimeout(() => el.remove(), 4500);
+    }
+}
+
+// Q22 红暗角 (Q14=A/B时)
+function triggerQ22Effect() {
+    if (answers[13] !== null && answers[13] <= 1) { // Q14 was A or B
+        const rv = document.createElement('div');
+        rv.className = 'red-vignette';
+        document.body.appendChild(rv);
+
+        // 同时也加红边框
+        const border = document.createElement('div');
+        border.className = 'q14-red-border';
+        document.body.appendChild(border);
+
+        setTimeout(() => { rv.remove(); border.remove(); }, 6000);
+    }
+}
+
+// Q24 现实扭曲
+function triggerQ24Effect(ansIdx) {
+    if (ansIdx <= 1) { // A or B
+        document.body.classList.add('reality-glitch');
+        setTimeout(() => document.body.classList.remove('reality-glitch'), 900);
+
+        // Q18=A → 额外加强
+        if (answers[17] === 0) {
+            setTimeout(() => {
+                const v2 = document.createElement('div');
+                v2.className = 'vignette-overlay';
+                document.body.appendChild(v2);
+                setTimeout(() => v2.remove(), 2000);
+            }, 500);
+        }
+    }
+}
+
+// Q27 幽闭缩放
+function triggerQ27Effect(ansIdx) {
+    if (ansIdx === 0) { // A
+        boxEl.classList.add('claustro-zoom');
+        setTimeout(() => boxEl.classList.remove('claustro-zoom'), 1500);
+    }
+}
+
+// Q29 氛围扰动 (Q7=A/B 加强)
+function triggerQ29Effect(ansIdx) {
+    if (ansIdx === 0) { // A
+        document.body.classList.add('atmo-disturb');
+        // Q7=A/B → 更强
+        if (answers[6] !== null && answers[6] <= 1) {
+            const w = document.createElement('div');
+            w.className = 'bottom-whisper';
+            w.innerText = '你也感觉到了对吧';
+            document.body.appendChild(w);
+            setTimeout(() => w.remove(), 4000);
+        }
+        setTimeout(() => document.body.classList.remove('atmo-disturb'), 3000);
+    }
+}
+
+// Q30 分支
+function triggerQ30Effect(ansIdx) {
+    // D → 特殊路径直接跳结局
+    if (ansIdx === 3) {
+        const sc = computeScores();
+        sc.attachment += 3; // 手动加
+        lastComputed = sc;
+        setTimeout(() => showScoreEnding('attachment'), 600);
+        return;
+    }
+    // A → 黑屏
+    if (ansIdx === 0) {
+        setTimeout(() => {
+            const bs = document.createElement('div');
+            bs.className = 'black-screen';
+            bs.innerText = '你在害怕什么？^';
+            document.body.appendChild(bs);
+            setTimeout(() => bs.remove(), 2000);
+        }, 400);
+    }
+}
+
+// ===== 结局系统 (5种) =====
+function showFinalModal() {
+    clearAllEffects();
+    mainBox.style.display = "none";
+    const modal = document.createElement("div");
+    modal.className = "submit-modal";
+    const inner = document.createElement("div");
+    inner.className = "submit-modal-inner";
+    inner.innerHTML = `
+        <div style="font-size:16px;font-weight:bold;">问卷作答完毕</div>
+        <div style="margin:12px 0;">有一封你的留言是否要查看？</div>
+        <button class="submit-btn" id="yesBtn">是</button>
+        <div class="refuse-tip">不准拒绝^_^</div>`;
+    modal.appendChild(inner);
+    document.body.appendChild(modal);
+    document.getElementById("yesBtn").onclick = function() {
+        modal.remove();
+        showInputModal();
+    };
+}
+
+function showScoreEnding(forcedType) {
+    clearAllEffects();
+    mainBox.style.display = "none";
+    const sc = computeScores();
+    let endingType;
+
+    if (forcedType === 'attachment') {
+        endingType = 'attachment';
+    } else if (sc.fear >= 30 && sc.loneliness >= 12) {
+        endingType = 'belong';
+    } else if (sc.fear >= 30 && sc.loneliness < 12) {
+        endingType = 'watching';
+    } else if (sc.vigilance >= 12 && sc.attachment < 6) {
+        endingType = 'escape';
+    } else if (sc.attachment >= 8) {
+        endingType = 'mutual';
+    } else {
+        endingType = 'stranger';
+    }
+
+    switch (endingType) {
+        case 'belong':     endingYouBelongToMe(sc); break;
+        case 'watching':   endingWatching(sc); break;
+        case 'escape':     endingCantEscape(sc); break;
+        case 'mutual':     endingMutualLove(sc); break;
+        case 'attachment': endingAttachment(sc); break;
+        default:           endingStranger(sc); break;
+    }
+}
+
+// 结局1: 你属于我 (恐惧高+孤独高)
+function endingYouBelongToMe(sc) {
+    const bg = document.createElement('div');
+    bg.className = 'ending-gray-bg';
+    bg.style.background = '#0a0000';
+    document.body.appendChild(bg);
+
+    const el = document.createElement('div');
+    el.className = 'black-full-text ending-heartbeat';
+    el.innerHTML = `
+        <div style="display:flex;flex-direction:column;align-items:center;gap:24px;">
+            <div class="end-text-stage" style="min-height:60px;display:flex;align-items:center;"></div>
+            <button class="red-confirm-btn" style="display:none;" id="endConfirm">...</button>
+        </div>`;
+    document.body.appendChild(el);
+
+    const lines = ['你属于我','从第一题开始','我就知道','你逃不掉的','永远永远'];
+    let li = 0;
+    const stage = el.querySelector('.end-text-stage');
+    const btn  = el.querySelector('.red-confirm-btn');
+
+    function showLine() {
+        if (li < lines.length) {
+            stage.innerText = lines[li];
+            stage.style.animation = 'none';
+            stage.offsetHeight;
+            stage.style.animation = '';
+            li++;
+            setTimeout(showLine, li === lines.length ? 1200 : 1800);
+        } else {
+            btn.style.display = 'block';
+            btn.innerText = '我知道了';
+        }
+    }
+    showLine();
+
+    btn.onclick = () => { el.remove(); bg.remove(); showEndFinal(); };
+}
+
+// 结局2: 我会一直看着你 (恐惧高+孤独低)
+function endingWatching(sc) {
+    const el = document.createElement('div');
+    el.className = 'black-full-text ending-blink';
+    el.innerHTML = `
+        <div style="display:flex;flex-direction:column;align-items:center;gap:24px;">
+            <div style="font-size:clamp(24px,6vw,32px);letter-spacing:8px;">我会一直看着你</div>
+            <div style="font-size:14px;color:#999;letter-spacing:3px;">无论你去哪里</div>
+            <button class="red-confirm-btn" id="endConfirm">...</button>
+        </div>`;
+    document.body.appendChild(el);
+
+    let blinkCount = 0;
+    const blinkTimer = setInterval(() => {
+        el.style.opacity = '0';
+        setTimeout(() => { el.style.opacity = '1'; }, 150);
+        blinkCount++;
+        if (blinkCount >= 5) clearInterval(blinkTimer);
+    }, 2500);
+
+    el.querySelector('#endConfirm').onclick = () => { el.remove(); showEndFinal(); };
+}
+
+// 结局3: 你逃不掉的 (警觉高+依恋低)
+function endingCantEscape(sc) {
+    const bg = document.createElement('div');
+    bg.className = 'ending-gray-bg';
+    document.body.appendChild(bg);
+
+    const el = document.createElement('div');
+    el.className = 'black-full-text';
+    el.innerHTML = `
+        <div style="display:flex;flex-direction:column;align-items:center;gap:20px;width:80vw;">
+            <div class="text-squeeze" style="text-align:center;">
+                <div style="font-size:clamp(20px,5vw,28px);margin-bottom:12px;">你跑不掉的</div>
+                <div style="font-size:13px;color:#aaa;">我会找到你的</div>
+            </div>
+            <button class="red-confirm-btn" id="endConfirm">...</button>
+        </div>`;
+    document.body.appendChild(el);
+
+    // 漂浮文字从四周向中心
+    let squeezeTimer = setInterval(() => {
+        const p = document.createElement('div');
+        p.style.cssText = `
+            position:fixed;color:#f00;font-size:14px;pointer-events:none;z-index:99999999;
+            left:${Math.random()*100}vw;top:${Math.random()*100}vh;
+            transition:all 2s ease-in;
+        `;
+        p.innerText = ['找到你了','别跑','回来','过来'][Math.floor(Math.random()*4)];
+        document.body.appendChild(p);
+        requestAnimationFrame(() => {
+            p.style.left = '45vw';
+            p.style.top  = '45vh';
+            p.style.opacity = '0.6';
+        });
+        setTimeout(() => p.remove(), 2500);
+    }, 400);
+
+    setTimeout(() => clearInterval(squeezeTimer), 4000);
+
+    el.querySelector('#endConfirm').onclick = () => {
+        clearInterval(squeezeTimer);
+        el.remove(); bg.remove(); showEndFinal();
+    };
+}
+
+// 结局4: 双向奔赴 (依恋高)
+function endingMutualLove(sc) {
+    const el = document.createElement('div');
+    el.className = 'black-full-text';
+    el.style.background = '#1a0000';
+    el.innerHTML = `
+        <div style="display:flex;flex-direction:column;align-items:center;gap:24px;">
+            <div style="font-size:clamp(20px,5vw,28px);">你也在等我对吗</div>
+            <div style="font-size:14px;color:#faa;">我们终于在一起了</div>
+            <div style="font-size:clamp(16px,3vw,18px);color:#f00;letter-spacing:2px;">我爱你 ❤</div>
+            <button class="red-confirm-btn" id="endConfirm">我也爱你</button>
+        </div>`;
+    document.body.appendChild(el);
+
+    el.querySelector('#endConfirm').onclick = () => { el.remove(); showEndFinal(); };
+}
+
+// 结局5: 永远的陌生人 (均衡)
+function endingStranger(sc) {
+    const el = document.createElement('div');
+    el.className = 'black-full-text';
+    el.style.background = '#111';
+    el.style.color = '#888';
+    el.innerHTML = `
+        <div style="display:flex;flex-direction:column;align-items:center;gap:20px;">
+            <div style="font-size:clamp(18px,4vw,22px);">你不记得我了</div>
+            <div style="font-size:13px;color:#666;">没关系……</div>
+            <div style="font-size:13px;color:#555;">我会一直等你想起我</div>
+            <button class="red-confirm-btn" style="background:#555;" id="endConfirm">好的</button>
+        </div>`;
+    document.body.appendChild(el);
+
+    el.querySelector('#endConfirm').onclick = () => { el.remove(); showEndFinal(); };
+}
+
+// 结局6: 依恋直达 (Q30选D)
+function endingAttachment(sc) {
+    const el = document.createElement('div');
+    el.className = 'black-full-text';
+    el.style.background = '#0a000a';
+    el.innerHTML = `
+        <div style="display:flex;flex-direction:column;align-items:center;gap:20px;">
+            <div style="font-size:clamp(22px,6vw,30px);">你……</div>
+            <div style="font-size:clamp(16px,4vw,20px);color:#f00;">一直在期待有人这样对你</div>
+            <div style="font-size:14px;color:#f66;">不是吗？</div>
+            <button class="red-confirm-btn" id="endConfirm">……</button>
+        </div>`;
+    document.body.appendChild(el);
+
+    el.querySelector('#endConfirm').onclick = () => { el.remove(); showEndFinal(); };
+}
+
+function showEndFinal() {
+    clearAllEffects();
+    const endModal = document.createElement("div");
+    endModal.className = "end-modal";
+    endModal.innerHTML = `
+        <div style="font-size:16px;font-weight:bold;margin-bottom:15px;">问卷已结束</div>
+        <div style="color:#666;margin-bottom:16px;">她在等你</div>
+        <button class="start-btn" id="restartBtn">确认</button>`;
+    document.body.appendChild(endModal);
+    document.getElementById("restartBtn").onclick = function() {
+        endModal.remove();
+        clearAllEffects();
+        resetDiary();
+        current = 0;
+        answers = Array(questions.length).fill(null);
+        wrongCount = 0;
+        lockSubmitBtn = false;
+        fromQ4ToQ5 = false;
+        lastComputed = { fear:0, loneliness:0, vigilance:0, attachment:0 };
+        sessionStorage.removeItem('mid10fired');
+        sessionStorage.removeItem('mid15fired');
+        sessionStorage.removeItem('mid21fired');
+        boxEl.style.display = "none";
+        openStartModal();
+    };
+}
+
+// ===== 渲染题目 =====
+function renderQuestion() {
+    clearAllEffects();
+    const q = questions[current];
+
+    // 动态题干: Q17 受 Q3 影响
+    let displayQ = q.q;
+    if (current === 16 && answers[2] === 3) { // Q17 + Q3=D
+        displayQ = q.q + '（有人一直在注视着你……）';
+    }
+
+    document.getElementById("progress").innerText = `第 ${current+1} 题 / 共 ${total} 题`;
+    document.getElementById("question").innerText = displayQ;
+    optionsEl.innerHTML = "";
+    boxEl.style.opacity = "1";
+
+    // Q22: Q14=A/B → 预加红暗角
+    if (current === 21 && answers[13] !== null && answers[13] <= 1) {
+        setTimeout(() => triggerQ22Effect(), 300);
+    }
+
+    q.opt.forEach((item, idx) => {
+        const div = document.createElement("div");
+        div.className = "option";
+        if (answers[current] === idx) div.classList.add("selected");
+        div.innerText = item;
+        div.onclick = () => {
+            answers[current] = idx;
+            computeScores();
+            document.querySelectorAll('.option').forEach(opt => opt.classList.remove('selected'));
+            div.classList.add('selected');
+
+            // === 每道题的独立效果 ===
+
+            // Q1
+            if (current === 0) { triggerQ1Effect(idx); }
+            // Q3 → triggerTerror (原有)
+            if (current === 2) {
+                idx < 3 ? triggerTerror("真让人难过^^", current+1) : triggerTerror("真让人高兴^^", current+1);
+                return;
+            }
+            // Q6
+            if (current === 5) { triggerQ6Effect(idx); }
+            // Q8 (原有)
+            if (current === 7) { startQ8Effect(idx); return; }
+            // Q9
+            if (current === 8) { triggerQ9Effect(idx); }
+            // Q11
+            if (current === 10) { triggerQ11Effect(idx); }
+            // Q14
+            if (current === 13) { triggerQ14Effect(idx); }
+            // Q15
+            if (current === 14) { triggerQ15Effect(idx); }
+            // Q16 (原有)
+            if (current === 15) { setTimeout(() => openQ16Modal(), 100); return; }
+            // Q17 (原有 + 增强)
+            if (current === 16) {
+                if (idx === 0 || idx === 1) {
+                    startLoveTyping();
+                } else {
+                    div.classList.add("locked");
+                    div.innerText = "不许选^";
+                    div.onclick = null;
+                }
+                return;
+            }
+            // Q18
+            if (current === 17) { triggerQ18Effect(idx); }
+            // Q19 - 原有逻辑保留
+            // Q20 - 原有逻辑保留 + Q13影响
+            if (current === 19) {
+                if (idx === 0) { div.innerText = "亲爱的别拒绝我TT"; div.classList.add("locked"); div.onclick = null; }
+                if (idx === 1) { div.innerText = "真让人寒心^^"; div.classList.add("locked"); div.onclick = null; }
+                if (idx === 2) { div.innerText = "不许给别人开门哦"; div.classList.add("locked"); div.onclick = null; }
+                if (idx === 3) {
+                    // Q13=A → D也变成负面
+                    if (answers[12] === 0) {
+                        div.innerText = "回头看看我";
+                    } else {
+                        div.innerText = "只能看着我";
+                    }
+                }
+                return;
+            }
+            // Q21
+            if (current === 20) { triggerQ21Effect(idx); }
+            // Q24
+            if (current === 23) { triggerQ24Effect(idx); }
+            // Q25 (原有)
+            if (current === 24) { startQ25Effect(); return; }
+            // Q27
+            if (current === 26) { triggerQ27Effect(idx); }
+            // Q29
+            if (current === 28) { triggerQ29Effect(idx); }
+            // Q30
+            if (current === 29) { triggerQ30Effect(idx); }
+        };
+        optionsEl.appendChild(div);
+    });
+
+    if (current === 4 && fromQ4ToQ5) {
+        startQ5Effect();
+        fromQ4ToQ5 = false;
+    }
+
+    prevBtn.disabled = current === 0;
+    nextBtn.innerText = current === total-1 ? "提交问卷" : "下一题";
+}
+
+// ===== 导航 =====
+prevBtn.onclick = () => {
+    clearAllEffects();
+    if (current > 0) { current--; renderQuestion(); }
+};
+
+nextBtn.onclick = () => {
+    clearAllEffects();
+    if (current === 3) fromQ4ToQ5 = true;
+    if (current < total-1) {
+        current++;
+        renderQuestion();
+        // 中间断点检查
+        setTimeout(() => {
+            if (!midBreakCheck()) {
+                // 没触发断点，正常
+            }
+        }, 100);
+    } else {
+        // 提交
+        const sc = computeScores();
+        showFinalModal();
+    }
+};
+
+// ===== 日记翻页 =====
+document.getElementById("toPage2").onclick = function() {
+    diaryPage1.style.display = "none"; diaryPage2.style.display = "block";
+};
+document.getElementById("toPage1").onclick = function() {
+    diaryPage2.style.display = "none"; diaryPage1.style.display = "block";
+};
+document.getElementById("toPage3").onclick = function() {
+    diaryPage2.style.display = "none"; diaryPage3.style.display = "block";
+};
+document.getElementById("toPage2Back").onclick = function() {
+    diaryPage3.style.display = "none"; diaryPage2.style.display = "block";
+};
+document.getElementById("toPage4").onclick = function() {
+    diaryPage3.style.display = "none"; diaryPage4.style.display = "block";
+};
+
+document.getElementById("agreeBtn").onclick = function() {
+    clearAllEffects();
+    diaryWrap.style.display = "none";
+    showScoreEnding();
+};
+
+// ===== 初始化 =====
+openStartModal();
+</script>
+
+<audio id="bgm" src="bgm.m4a" loop preload="auto">
+<script>
+let bgm = document.getElementById('bgm');
+bgm.muted = true;
+bgm.play().catch(()=>{});
+function openBgm() {
+    bgm.muted = false;
+    bgm.volume = 0.6;
+    bgm.play();
+    document.removeEventListener('click', openBgm);
+    document.removeEventListener('touchstart', openBgm);
+}
+document.addEventListener('click', openBgm);
+document.addEventListener('touchstart', openBgm);
+</script>
+</body>
+</html>
